@@ -1668,7 +1668,7 @@ function doPost(e) {
         showToast('目前篩選條件下沒有可匯出的登記紀錄');
         return;
       }
-      const headers = ['區間編號', '區間', '登記日期', '攤商帳號', '攤商名稱', '500元(份)', '100元(份)', '50元(份)', '10元(份)', '5元(份)', '1元(份)', '總金額(NT$)', '狀態'];
+      const headers = ['區間編號', '區間', '登記日期', '攤商帳號', '攤商名稱', '500元(份)', '100元(份)', '50元(份)', '10元(份)', '5元(份)', '1元(份)', '總金額(NT$)', '狀態', '攤商簽收'];
       const rows = targetRecords.map(r => {
         const v = state.vendors.find(item => item.id === r.vendorId) || { account: '', name: '已刪除攤商' };
         return [
@@ -1684,7 +1684,8 @@ function doPost(e) {
           r.bags[5] || 0,
           r.bags[1] || 0,
           r.total,
-          r.status === 'completed' ? '已結清' : '待處理'
+          r.status === 'completed' ? '已結清' : '待處理',
+          ''
         ];
       });
 
