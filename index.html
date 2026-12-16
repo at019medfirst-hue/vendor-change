@@ -555,8 +555,8 @@
 
   <script>
     const BAG_DENOMS = [
-      { value: 500, label: '500元鈔票', bagAmount: 1000, unit: '份', backendSize: 5000,  backendUnit: '捆', subLabel: '1,000 元倍數（每份 1,000 元）', color: 'bg-purple-100 text-purple-800 border-purple-200' },
-      { value: 100, label: '100元鈔票', bagAmount: 1000, unit: '份', backendSize: 10000, backendUnit: '捆', subLabel: '1,000 元倍數（每份 1,000 元）', color: 'bg-rose-100 text-rose-800 border-rose-200' },
+      { value: 500, label: '500元鈔票', bagAmount: 500,  unit: '份', backendSize: 5000,  backendUnit: '捆', subLabel: '1 張為 1 份（每份 500 元）', color: 'bg-purple-100 text-purple-800 border-purple-200' },
+      { value: 100, label: '100元鈔票', bagAmount: 1000, unit: '份', backendSize: 10000, backendUnit: '捆', subLabel: '10 張為 1 份（每份 1,000 元）', color: 'bg-rose-100 text-rose-800 border-rose-200' },
       { value: 50,  label: '50元硬幣',  bagAmount: 1000, unit: '份', backendSize: 10000, backendUnit: '袋', subLabel: '1,000 元倍數（每份 1,000 元）', color: 'bg-amber-100 text-amber-800 border-amber-200' },
       { value: 10,  label: '10元硬幣',  bagAmount: 2000, unit: '份', backendSize: 2000,  backendUnit: '袋', subLabel: '2,000 元倍數（每份 2,000 元）', color: 'bg-blue-50 text-blue-800 border-blue-200' },
       { value: 5,   label: '5元硬幣',   bagAmount: 2000, unit: '份', backendSize: 2000,  backendUnit: '袋', subLabel: '2,000 元倍數（每份 2,000 元）', color: 'bg-slate-100 text-slate-700 border-slate-200' },
@@ -716,7 +716,7 @@ function doPost(e) {
     if (action === 'saveRecord') {
       const bags = payload.bags || {};
       const bag1 = Number(bags[1] || 0), bag5 = Number(bags[5] || 0), bag10 = Number(bags[10] || 0), bag50 = Number(bags[50] || 0), bag100 = Number(bags[100] || 0), bag500 = Number(bags[500] || 0);
-      const total = bag1 * 500 + bag5 * 2000 + bag10 * 2000 + bag50 * 1000 + bag100 * 1000 + bag500 * 1000;
+      const total = bag1 * 500 + bag5 * 2000 + bag10 * 2000 + bag50 * 1000 + bag100 * 1000 + bag500 * 500;
       const dateStr = String(payload.date || ''), note = String(payload.note || ''), batchKey = String(payload.batchKey || ''), vendorId = String(payload.vendorId || ''), now = new Date().toISOString();
       const data = rSheet.getDataRange().getValues();
       if (payload.id) {
