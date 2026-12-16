@@ -23,11 +23,22 @@
     input[type="number"] {
       -moz-appearance: textfield;
     }
+    @page {
+      size: A4 landscape;
+      margin: 10mm 12mm;
+    }
     @media print {
       .no-print { display: none !important; }
-      body { background-color: #ffffff; }
+      body { background-color: #ffffff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .print-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+      body.printing-sign-sheet > *:not(#printSignSheetArea) { display: none !important; }
+      body.printing-sign-sheet #printSignSheetArea { display: block !important; }
     }
+    .sign-sheet-table { width: 100%; border-collapse: collapse; font-size: 11px; color: #0f172a; }
+    .sign-sheet-table th, .sign-sheet-table td { border: 1px solid #475569; padding: 6px 5px; }
+    .sign-sheet-table th { background-color: #f1f5f9; font-weight: 700; text-align: center; }
+    .sign-sheet-table thead { display: table-header-group; }
+    .sign-sheet-table tr { page-break-inside: avoid; break-inside: avoid; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -294,6 +305,10 @@
           <i data-lucide="download" class="w-4 h-4"></i>
           <span>匯出 CSV</span>
         </button>
+        <button id="printSignSheetBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg transition-colors">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+          <span>列印 A4 簽收表</span>
+        </button>
         <button id="printBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors">
           <i data-lucide="printer" class="w-4 h-4"></i>
           <span>列印</span>
@@ -546,6 +561,9 @@
       </div>
     </div>
   </div>
+
+  <!-- A4 Landscape Sign-Off Sheet Print Container -->
+  <div id="printSignSheetArea" class="hidden"></div>
 
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-3 rounded-xl bg-slate-900 text-white text-sm shadow-lg transition-all no-print">
@@ -1706,6 +1724,133 @@ function doPost(e) {
       showToast('已匯出 CSV 檔案');
     }
 
+    function printA4SignSheet() {
+      const targetRecords = getFilteredBackendRecords();
+      if (targetRecords.length === 0) {
+        showToast('目前篩選條件下沒有可列印的登記紀錄');
+        return;
+      }
+
+      const condParts = [];
+      if (state.backendBatchFilter === 'THU') condParts.push('區間一');
+      if (state.backendBatchFilter === 'MON') condParts.push('區間二');
+      if ((state.backendBatchCodeFilter || '').trim()) condParts.push('編號：' + state.backendBatchCodeFilter.trim());
+      if (state.backendDateFilter) condParts.push('日期：' + state.backendDateFilter);
+      const condText = condParts.length > 0 ? condParts.join(' ｜ ') : '全部紀錄';
+
+      const nowStr = new Date().toLocaleString('zh-TW', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hour12: false
+      });
+
+      const bagSums = { 500: 0, 100: 0, 50: 0, 10: 0, 5: 0, 1: 0 };
+      let grandTotal = 0;
+
+      const rowsHtml = targetRecords.map((r, idx) => {
+        const v = state.vendors.find(item => item.id === r.vendorId) || { account: '', name: '已刪除攤商' };
+        const b500 = Number(r.bags[500] || 0);
+        const b100 = Number(r.bags[100] || 0);
+        const b50 = Number(r.bags[50] || 0);
+        const b10 = Number(r.bags[10] || 0);
+        const b5 = Number(r.bags[5] || 0);
+        const b1 = Number(r.bags[1] || 0);
+        bagSums[500] += b500;
+        bagSums[100] += b100;
+        bagSums[50] += b50;
+        bagSums[10] += b10;
+        bagSums[5] += b5;
+        bagSums[1] += b1;
+        grandTotal += Number(r.total || 0);
+
+        const rowBg = idx % 2 === 1 ? 'background-color: #f8fafc;' : '';
+        return `
+          <tr style="${rowBg} height: 34px;">
+            <td style="text-align: center;">${idx + 1}</td>
+            <td style="text-align: center; font-weight: 600;">${escapeHtml(getRecordBatchCode(r) || '—')}</td>
+            <td style="text-align: center;">${escapeHtml(v.account)}</td>
+            <td style="font-weight: 600;">${escapeHtml(v.name)}</td>
+            <td style="text-align: right;">${b500 || '—'}</td>
+            <td style="text-align: right;">${b100 || '—'}</td>
+            <td style="text-align: right;">${b50 || '—'}</td>
+            <td style="text-align: right;">${b10 || '—'}</td>
+            <td style="text-align: right;">${b5 || '—'}</td>
+            <td style="text-align: right;">${b1 || '—'}</td>
+            <td style="text-align: right; font-weight: 700;">${formatCurrency(r.total)}</td>
+            <td></td>
+          </tr>
+        `;
+      }).join('');
+
+      const unitSummaryText = BAG_DENOMS.map(d => {
+        const amt = bagSums[d.value] * d.bagAmount;
+        const unitQty = amt / d.backendSize;
+        const unitQtyText = Number.isInteger(unitQty) ? unitQty : Number(unitQty.toFixed(2));
+        return `${d.value}元：${unitQtyText}${d.backendUnit}`;
+      }).join(' ｜ ');
+
+      const area = document.getElementById('printSignSheetArea');
+      area.innerHTML = `
+        <div style="font-family: 'Inter', 'Noto Sans TC', sans-serif;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0f172a; padding-bottom: 6px; margin-bottom: 10px;">
+            <div>
+              <div style="font-size: 18px; font-weight: 700; color: #0f172a;">${escapeHtml(state.eventTitle)} — 攤商換零 A4 簽收表</div>
+              <div style="font-size: 11px; color: #334155; margin-top: 2px;">查詢條件：${escapeHtml(condText)} ｜ 共 ${targetRecords.length} 筆</div>
+            </div>
+            <div style="font-size: 11px; color: #475569; text-align: right;">
+              <div>列印時間：${escapeHtml(nowStr)}</div>
+              <div>取零請核對面額份數與總金額後簽名</div>
+            </div>
+          </div>
+
+          <table class="sign-sheet-table">
+            <thead>
+              <tr>
+                <th style="width: 36px;">序號</th>
+                <th style="width: 78px;">區間編號</th>
+                <th style="width: 64px;">帳號</th>
+                <th style="width: 135px; text-align: left;">攤商名稱</th>
+                <th style="width: 56px;">500元(份)</th>
+                <th style="width: 56px;">100元(份)</th>
+                <th style="width: 54px;">50元(份)</th>
+                <th style="width: 54px;">10元(份)</th>
+                <th style="width: 50px;">5元(份)</th>
+                <th style="width: 50px;">1元(份)</th>
+                <th style="width: 92px;">總金額</th>
+                <th style="width: 145px;">攤商簽收</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+            <tfoot>
+              <tr style="background-color: #fef3c7; font-weight: 700;">
+                <td colspan="4" style="text-align: center;">合計（共 ${targetRecords.length} 筆）</td>
+                <td style="text-align: right;">${bagSums[500]}</td>
+                <td style="text-align: right;">${bagSums[100]}</td>
+                <td style="text-align: right;">${bagSums[50]}</td>
+                <td style="text-align: right;">${bagSums[10]}</td>
+                <td style="text-align: right;">${bagSums[5]}</td>
+                <td style="text-align: right;">${bagSums[1]}</td>
+                <td style="text-align: right;">${formatCurrency(grandTotal)}</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 11px; color: #334155;">
+            <div>銀行備料換算：${escapeHtml(unitSummaryText)}</div>
+            <div style="font-weight: 600;">發放／承辦人簽章：____________________</div>
+          </div>
+        </div>
+      `;
+
+      document.body.classList.add('printing-sign-sheet');
+      const cleanup = () => document.body.classList.remove('printing-sign-sheet');
+      window.addEventListener('afterprint', cleanup, { once: true });
+      window.print();
+      setTimeout(cleanup, 1500);
+    }
+
     async function init() {
       loadLocalState();
       updateCloudBadge();
@@ -2129,7 +2274,11 @@ function doPost(e) {
       });
 
       document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
-      document.getElementById('printBtn').addEventListener('click', () => window.print());
+      document.getElementById('printSignSheetBtn').addEventListener('click', printA4SignSheet);
+      document.getElementById('printBtn').addEventListener('click', () => {
+        document.body.classList.remove('printing-sign-sheet');
+        window.print();
+      });
       document.getElementById('clearAllRecordsBtn').addEventListener('click', () => {
         if (state.records.length === 0) {
           showToast('目前沒有登記紀錄可清空');
