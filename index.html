@@ -566,9 +566,9 @@
     const STORAGE_KEY = 'vendor_change_portal_v2';
     const API_URL_KEY = 'vendor_change_gas_url_v3';
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxwg86aUqh1_3-kk0nLLCSIKni9ZcE5Mp3YCF_z6bCMLeshHH5006XaVrpM6BoEp9MjnA/exec';
-    const ADMIN_ACCOUNT = 'admin';
-    const ADMIN_PASSWORD = '2468';
-    const ADMIN_SESSION_KEY = 'vendor_change_admin_auth_v1';
+    const ADMIN_ACCOUNT = 'AT019';
+    const ADMIN_PASSWORD = '86649006';
+    const ADMIN_SESSION_KEY = 'vendor_change_admin_auth_v2';
 
     const DEFAULT_VENDORS = [
       { id: 'v_a01', account: 'A01', password: '1234', name: 'A01 阿明臭豆腐' },
@@ -1835,7 +1835,7 @@ function doPost(e) {
         const pwd = document.getElementById('adminPasswordInput').value;
         const errEl = document.getElementById('adminLoginErrorMsg');
 
-        if (acc.toLowerCase() === ADMIN_ACCOUNT && pwd === ADMIN_PASSWORD) {
+        if (acc.toLowerCase() === ADMIN_ACCOUNT.toLowerCase() && pwd === ADMIN_PASSWORD) {
           state.isAdminLoggedIn = true;
           try { sessionStorage.setItem(ADMIN_SESSION_KEY, '1'); } catch (err) {}
           errEl.classList.add('hidden');
@@ -1866,7 +1866,7 @@ function doPost(e) {
         const errEl = document.getElementById('loginErrorMsg');
         const btn = document.getElementById('loginSubmitBtn');
 
-        if (acc.toLowerCase() === ADMIN_ACCOUNT && pwd === ADMIN_PASSWORD) {
+        if (acc.toLowerCase() === ADMIN_ACCOUNT.toLowerCase() && pwd === ADMIN_PASSWORD) {
           state.isAdminLoggedIn = true;
           try { sessionStorage.setItem(ADMIN_SESSION_KEY, '1'); } catch (err) {}
           errEl.classList.add('hidden');
